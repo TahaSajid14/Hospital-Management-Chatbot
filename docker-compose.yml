@@ -31,7 +31,7 @@ services:
       DATABASE_PROVIDER: postgres
       CONNECTION_STRING: "Host=db;Port=5432;Database=${POSTGRES_DB:-hmc_db};Username=${POSTGRES_USER:-hmc_user};Password=${POSTGRES_PASSWORD:-hmc_password}"
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
     ports:
       - "5031:8080"
 

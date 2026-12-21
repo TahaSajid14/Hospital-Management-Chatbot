@@ -42,7 +42,7 @@ public class GroqChatService
     {
         var model = _configuration["Groq:Model"]
                     ?? Environment.GetEnvironmentVariable("GROQ_MODEL");
-        return string.IsNullOrWhiteSpace(model) ? "llama-3.3-70b-versatile" : model.Trim();
+        return string.IsNullOrWhiteSpace(model) ? "openai/gpt-oss-120b" : model.Trim();
     }
 
     public async Task<ChatResponse> HandleChatAsync(ChatRequest request, CancellationToken ct = default)
@@ -97,7 +97,7 @@ public class GroqChatService
             model,
             messages = groqMessages,
             temperature = 0.3,
-            max_tokens = 600,
+            max_tokens = 1200,
             response_format = new { type = "json_object" }
         };
 

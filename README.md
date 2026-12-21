@@ -7,7 +7,7 @@ A full-stack university project for managing hospital OPD tokens with a friendly
 - **Backend:** ASP.NET Core Web API (.NET 10) + Entity Framework Core
 - **Frontend:** React 19 + Vite + Lucide Icons
 - **Database:** PostgreSQL 16 (inside Docker) — with automatic SQLite fallback if running backend locally without Docker
-- **AI Chatbot:** Groq API (`llama-3.3-70b-versatile`, configurable via `.env`)
+- **AI Chatbot:** Groq API (`openai/gpt-oss-120b`, configurable via `.env`)
 - **Containerization:** Docker & Docker Compose + Nginx reverse proxy
 
 ## Features

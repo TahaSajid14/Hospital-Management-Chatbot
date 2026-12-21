@@ -1,0 +1,6 @@
+@HMC_.net_HostAddress = http://localhost:5031
+
+GET {{HMC_.net_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

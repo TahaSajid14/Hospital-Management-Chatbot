@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: hmc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hmc_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hmc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hmc_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - hmc_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hmc_user} -d ${POSTGRES_DB:-hmc_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: "./HMC .net"
+      dockerfile: Dockerfile
+    container_name: hmc-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DATABASE_PROVIDER: postgres
+      CONNECTION_STRING: "Host=db;Port=5432;Database=${POSTGRES_DB:-hmc_db};Username=${POSTGRES_USER:-hmc_user};Password=${POSTGRES_PASSWORD:-hmc_password}"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+    ports:
+      - "5031:8080"
+
+  frontend:
+    build:
+      context: "./React"
+      dockerfile: Dockerfile
+    container_name: hmc-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  hmc_pgdata:

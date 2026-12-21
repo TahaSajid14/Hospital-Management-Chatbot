@@ -1,0 +1,27 @@
+# Secrets (never commit!)
+.env
+.env.*
+!.env.example
+
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+HMC .net/HMC .net/appsettings.Local.json
+
+# Node / React
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

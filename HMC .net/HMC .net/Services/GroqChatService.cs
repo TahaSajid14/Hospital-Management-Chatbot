@@ -89,35 +89,33 @@ public class GroqChatService
 
         foreach (var msg in recentHistory)
         {
-            var role = msg.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase) ? "assistant" : "user";
-            groqMessages.Add(new { role, content = msg.Content });
+            var isAssistant = msg.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase);
+            var role = isAssistant ? "assistant" : "user";
+            // Format prior assistant turns as JSON so the model consistently keeps JSON output format.
+            var content = isAssistant
+                ? JsonSerializer.Serialize(new { reply = msg.Content, extracted = new { }, confirmed = false })
+                : msg.Content;
+            groqMessages.Add(new { role, content });
         }
 
         var model = GetModel();
-        var payload = new
-        {
-            model,
-            messages = groqMessages,
-            temperature = 0.3,
-            max_tokens = 1200,
-            response_format = new { type = "json_object" }
-        };
-
         string assistantContent;
         try
         {
-            using var httpReq = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
-            httpReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            httpReq.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            var (ok, statusCode, rawBody) = await CallGroqAsync(apiKey, model, groqMessages, useJsonMode: true, ct);
 
-            using var httpRes = await _httpClient.SendAsync(httpReq, ct);
-            var rawBody = await httpRes.Content.ReadAsStringAsync(ct);
-
-            if (!httpRes.IsSuccessStatusCode)
+            // If Groq occasionally fails strict JSON validation, retry once cleanly without json_object enforcement.
+            if (!ok && statusCode == 400 && rawBody.Contains("json_validate_failed", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogError("Groq API error {StatusCode}: {Body}", (int)httpRes.StatusCode, rawBody);
+                _logger.LogWarning("Groq json_validate_failed; retrying without strict json_object mode.");
+                (ok, statusCode, rawBody) = await CallGroqAsync(apiKey, model, groqMessages, useJsonMode: false, ct);
+            }
+
+            if (!ok)
+            {
+                _logger.LogError("Groq API error {StatusCode}: {Body}", statusCode, rawBody);
                 return new ChatResponse(
-                    $"I couldn't reach the Groq AI service right now (HTTP {(int)httpRes.StatusCode}). Please verify your `GROQ_API_KEY` and model `{model}`, or use the **Quick Book** tab.",
+                    $"I couldn't reach the Groq AI service right now (HTTP {statusCode}). Please verify your `GROQ_API_KEY` and model `{model}`, or use the **Quick Book** tab.",
                     draft,
                     IsComplete(draft),
                     true,
@@ -413,16 +411,66 @@ public class GroqChatService
         return trimmed.Equals("null", StringComparison.OrdinalIgnoreCase) ? null : trimmed;
     }
 
+    private async Task<(bool Ok, int StatusCode, string Body)> CallGroqAsync(
+        string apiKey,
+        string model,
+        List<object> messages,
+        bool useJsonMode,
+        CancellationToken ct)
+    {
+        object payload = useJsonMode
+            ? new
+            {
+                model,
+                messages,
+                temperature = 0.2,
+                max_tokens = 1200,
+                response_format = new { type = "json_object" }
+            }
+            : new
+            {
+                model,
+                messages,
+                temperature = 0.2,
+                max_tokens = 1200
+            };
+
+        using var httpReq = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
+        httpReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        httpReq.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+
+        using var httpRes = await _httpClient.SendAsync(httpReq, ct);
+        var rawBody = await httpRes.Content.ReadAsStringAsync(ct);
+        return (httpRes.IsSuccessStatusCode, (int)httpRes.StatusCode, rawBody);
+    }
+
     private static GroqParsedReply ParseStructuredReply(string content)
     {
+        if (string.IsNullOrWhiteSpace(content))
+            return new GroqParsedReply(null, null, false);
+
+        // Try direct JSON parse first, then extract embedded {...} block (e.g. if wrapped in markdown fences).
+        var trimmed = content.Trim();
         try
         {
-            return JsonSerializer.Deserialize<GroqParsedReply>(content, JsonOptions)
-                   ?? new GroqParsedReply(content, null, false);
+            return JsonSerializer.Deserialize<GroqParsedReply>(trimmed, JsonOptions)
+                   ?? new GroqParsedReply(trimmed, null, false);
         }
         catch
         {
-            return new GroqParsedReply(content, null, false);
+            var start = trimmed.IndexOf('{');
+            var end = trimmed.LastIndexOf('}');
+            if (start >= 0 && end > start)
+            {
+                try
+                {
+                    var candidate = trimmed.Substring(start, end - start + 1);
+                    return JsonSerializer.Deserialize<GroqParsedReply>(candidate, JsonOptions)
+                           ?? new GroqParsedReply(trimmed, null, false);
+                }
+                catch { }
+            }
+            return new GroqParsedReply(trimmed, null, false);
         }
     }
 

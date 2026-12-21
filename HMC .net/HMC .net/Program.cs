@@ -8,12 +8,14 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 // Database configuration: PostgreSQL in Docker Compose, SQLite fallback for easy local Visual Studio runs.
-var dbProvider = (builder.Configuration["Database:Provider"]
-                  ?? Environment.GetEnvironmentVariable("DATABASE_PROVIDER")
-                  ?? "sqlite").ToLowerInvariant();
+var dbProvider = Environment.GetEnvironmentVariable("DATABASE_PROVIDER");
+if (string.IsNullOrWhiteSpace(dbProvider))
+    dbProvider = builder.Configuration["Database:Provider"];
+dbProvider = (dbProvider ?? "sqlite").ToLowerInvariant();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-                       ?? Environment.GetEnvironmentVariable("CONNECTION_STRING");
+var connectionString = Environment.GetEnvironmentVariable("CONNECTION_STRING");
+if (string.IsNullOrWhiteSpace(connectionString))
+    connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddDbContext<HospitalDbContext>(options =>
 {

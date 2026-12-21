@@ -31,8 +31,9 @@ public class GroqChatService
 
     private string? GetApiKey()
     {
-        var key = _configuration["Groq:ApiKey"]
-                  ?? Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        var key = Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        if (string.IsNullOrWhiteSpace(key))
+            key = _configuration["Groq:ApiKey"];
         if (string.IsNullOrWhiteSpace(key)) return null;
         if (key.Contains("your_groq_api_key", StringComparison.OrdinalIgnoreCase)) return null;
         return key.Trim();
@@ -40,8 +41,9 @@ public class GroqChatService
 
     private string GetModel()
     {
-        var model = _configuration["Groq:Model"]
-                    ?? Environment.GetEnvironmentVariable("GROQ_MODEL");
+        var model = Environment.GetEnvironmentVariable("GROQ_MODEL");
+        if (string.IsNullOrWhiteSpace(model))
+            model = _configuration["Groq:Model"];
         return string.IsNullOrWhiteSpace(model) ? "openai/gpt-oss-120b" : model.Trim();
     }
 

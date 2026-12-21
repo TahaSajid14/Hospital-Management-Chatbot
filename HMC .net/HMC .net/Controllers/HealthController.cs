@@ -20,7 +20,9 @@ public class HealthController : ControllerBase
     public async Task<IActionResult> Check()
     {
         var dbHealthy = await _db.Database.CanConnectAsync();
-        var groqKey = _configuration["Groq:ApiKey"] ?? Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        var groqKey = Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        if (string.IsNullOrWhiteSpace(groqKey))
+            groqKey = _configuration["Groq:ApiKey"];
         var groqConfigured = !string.IsNullOrWhiteSpace(groqKey)
                              && !groqKey.Contains("your_groq_api_key", StringComparison.OrdinalIgnoreCase);
 

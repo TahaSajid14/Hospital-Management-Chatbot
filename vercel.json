@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "buildCommand": "cd React && npm install && npm run build",
+  "outputDirectory": "React/dist",
+  "rewrites": [
+    { "source": "/api/departments/:id/slots", "destination": "/api/slots?id=:id" },
+    { "source": "/api/tokens/stats", "destination": "/api/stats" },
+    { "source": "/api/tokens/:id/status", "destination": "/api/token-status?id=:id" },
+    { "source": "/api/tokens/:tokenNumber", "destination": "/api/token-lookup?tokenNumber=:tokenNumber" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

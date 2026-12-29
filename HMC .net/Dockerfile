@@ -15,10 +15,10 @@ RUN dotnet publish "HMC .net.csproj" -c Release -o /app/publish --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
-ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV PORT=8080
 
 COPY --from=build /app/publish .
 EXPOSE 8080
 
-ENTRYPOINT ["dotnet", "HMC .net.dll"]
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} exec dotnet 'HMC .net.dll'"]

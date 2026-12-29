@@ -1,0 +1,33 @@
+# Full-stack single-container build for cloud platforms (Render, Railway, Fly.io).
+# Serves both the React SPA and the .NET 10 Web API from one URL (no CORS needed).
+
+# Stage 1: Build React frontend
+FROM node:22-alpine AS frontend-build
+WORKDIR /frontend
+COPY React/package*.json ./
+RUN npm ci
+COPY React/ .
+RUN npm run build
+
+# Stage 2: Build .NET 10 backend
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
+WORKDIR /src
+COPY ["HMC .net/HMC .net/HMC .net.csproj", "HMC .net/"]
+RUN dotnet restore "HMC .net/HMC .net.csproj"
+COPY ["HMC .net/HMC .net/", "HMC .net/"]
+WORKDIR "/src/HMC .net"
+RUN dotnet publish "HMC .net.csproj" -c Release -o /app/publish --no-restore
+
+# Stage 3: Final runtime image (ASP.NET Core + React wwwroot)
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV PORT=8080
+
+COPY --from=backend-build /app/publish .
+COPY --from=frontend-build /frontend/dist ./wwwroot
+
+EXPOSE 8080
+
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} exec dotnet 'HMC .net.dll'"]

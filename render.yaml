@@ -1,0 +1,30 @@
+# One-click Render Blueprint: deploys PostgreSQL + Full-Stack (.NET 10 + React) Docker service.
+# Visit: https://dashboard.render.com/blueprint/new?repo=https://github.com/TahaSajid14/Hospital-Management-Chatbot
+
+databases:
+  - name: hmc-db
+    plan: free
+    databaseName: hmc_db
+    user: hmc_user
+
+services:
+  - type: web
+    name: hmc-hospital-token-system
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.fullstack
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_PROVIDER
+        value: postgres
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hmc-db
+          property: connectionString
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false

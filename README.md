@@ -26,6 +26,21 @@ A full-stack university project for managing hospital OPD tokens with a friendly
 
 ---
 
+## Deploy Online (Free — Render, 1 Click)
+
+This repository includes [render.yaml](./render.yaml) and [Dockerfile.fullstack](./Dockerfile.fullstack) so you can deploy **PostgreSQL + .NET 10 API + React frontend** as a single live public URL (no CORS setup needed, and your `GROQ_API_KEY` stays secret in Render's dashboard):
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TahaSajid14/Hospital-Management-Chatbot)
+
+1. Click the button above (or open `https://dashboard.render.com/blueprint/new?repo=https://github.com/TahaSajid14/Hospital-Management-Chatbot`).
+2. Sign in with GitHub and connect `Hospital-Management-Chatbot`.
+3. When prompted for **`GROQ_API_KEY`**, paste your key from [console.groq.com/keys](https://console.groq.com/keys).
+4. Click **Apply** — Render builds and launches both the database and web app automatically.
+
+*(Render's free web service spins down after 15 min idle and wakes up on the first visit; the free PostgreSQL database lasts 30 days.)*
+
+---
+
 ## Run on Any Computer (Recommended — Docker)
 
 Make sure **Docker Desktop** is installed and running.
